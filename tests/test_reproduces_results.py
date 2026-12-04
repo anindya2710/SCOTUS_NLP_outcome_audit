@@ -66,8 +66,13 @@ def test_temporal_logistic_regression_reproduces(corpus):
     row = committed[committed["model"].str.startswith("logistic regression (TF-IDF")
                     & (committed["text"] == "full text")].iloc[0]
     assert (r["cutoff_term"], r["n_train"], r["n_test"]) == (2011, 2593, 638)
-    assert r["accuracy"] == pytest.approx(row["accuracy"], abs=1e-3)
-    assert r["auc"] == pytest.approx(row["auc"], abs=1e-3)
+    # The solver stops at a tolerance, and five test cases sit within 0.005 of
+    # the 0.5 threshold, so a different machine or SciPy build can move one or
+    # two of them across it: on GitHub's runners accuracy came out one case
+    # lower (411 of 638 against 412). Accuracy moves in steps of 1/638, so the
+    # check allows two cases; AUC is continuous and allows 0.003.
+    assert abs(r["accuracy"] - row["accuracy"]) <= 2 / 638 + 1e-9
+    assert r["auc"] == pytest.approx(row["auc"], abs=3e-3)
 
 
 def test_no_api_key_is_committed():
