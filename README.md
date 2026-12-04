@@ -1,5 +1,7 @@
 # Predicting Supreme Court outcomes from case narratives: a validation audit
 
+[![tests](https://github.com/anindya2710/SCOTUS_NLP_outcome_audit/actions/workflows/tests.yml/badge.svg)](https://github.com/anindya2710/SCOTUS_NLP_outcome_audit/actions/workflows/tests.yml)
+
 We are trying to answer if a text classifier can predict which side is victorious in a Court case from a summary of its facts.
 
 Based on this dataset, no. We have tried a TF-IDF and Random Forest pipeline and it reaches a **63.8% accuracy against a majority-class baseline of 65.1%**. We tested five configurations and none clear the baseline. A small open language model fine-tuned on the summaries (Qwen2.5-0.5B with LoRA, entry 02) does no better. A commercial LLM asked directly does clear it on later cases (entry 03), but most of its gain is available from the case name alone, without the summary.
@@ -83,6 +85,25 @@ python llm_api_baseline.py --prompt name
 ```
 
 Writes each answer to `results_llm_api/` as it arrives, so a run that stops resumes without asking any case twice. Both runs together cost a few cents.
+
+## Tests
+
+```
+pip install -r requirements.txt pytest
+python -m pytest
+```
+
+46 tests run in a few seconds, with no API key and no network access. GitHub Actions runs them on every push, on Python 3.12 (scikit-learn 1.4.2, the version behind the committed results) and on Python 3.13. They check that:
+
+- entry 03's client, run against a stand-in for the API, asks each case once, saves every reply, resumes an interrupted run without asking again, and writes no results files on a `--limit` run;
+- replies are read as whole words, and replies that cannot be read are kept as their own category;
+- the name-only prompt never contains the case summary;
+- entry 03's committed figures (the summary, the paired comparison and the memory split) recompute from the saved replies, and entry 01's temporal logistic regression reproduces;
+- the cleaning steps give the counts documented in `data.py`: 3,288 cases, 57 dated only by era, 110 summaries with `&amp;` in the default mode and none in the strict one, and the summaries each strip leaves empty;
+- TF-IDF is fitted on the training fold only, and every case in the temporal test set comes after 2011;
+- no API key is committed.
+
+The tests add nothing to the repository when they run, and change none of its results files.
 
 ## Log
 
