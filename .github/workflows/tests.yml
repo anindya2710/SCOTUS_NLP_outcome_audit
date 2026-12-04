@@ -18,4 +18,5 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -r requirements.txt pytest
+      - run: pip list          # the exact versions this run used, for comparing runs
       - run: python -m pytest -q
